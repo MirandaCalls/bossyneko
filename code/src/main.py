@@ -3,6 +3,7 @@ import time
 import config
 from CatLed import CatLed
 from DailySchedule import DailySchedule
+from LocalTime import localTime
 from RgbButton import RgbButton
 from WifiClock import syncClock
 
@@ -36,8 +37,11 @@ def main():
     lastSync = time.ticks_ms()
     schedule = DailySchedule(configuredWakeSecond() if synced else time.time())
 
+    def now():
+        return localTime(time.time()) if synced else time.time()
+
     while True:
-        if schedule.isDue(time.time()) and not awake:
+        if schedule.isDue(now()) and not awake:
             wakeUpNeko()
 
         if awake:
@@ -52,15 +56,14 @@ def main():
         if time.ticks_diff(time.ticks_ms(), lastSync) >= syncInterval:
             if syncClock() and not synced:
                 synced = True
-                schedule.reschedule(configuredWakeSecond(), time.time())
+                schedule.reschedule(configuredWakeSecond(), now())
             lastSync = time.ticks_ms()
 
         time.sleep(1)
 
 def configuredWakeSecond():
-    """The configured wake time as a UTC second of the day."""
-    hours = config.WAKE_HOUR - config.UTC_OFFSET_HOURS
-    return int(hours * 3600) + config.WAKE_MINUTE * 60
+    """The configured wake time as a local second of the day."""
+    return config.WAKE_HOUR * 3600 + config.WAKE_MINUTE * 60
 
 def pulseCat(catLed, color, isAwake):
     """Fade the cat in and out once, stopping early if it falls asleep."""

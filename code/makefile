@@ -8,7 +8,7 @@ install:
 	ampy --port /dev/ttyACM0 put src/LocalTime.py
 	ampy --port /dev/ttyACM0 put src/time_zone.py
 	ampy --port /dev/ttyACM0 put src/config.py
-	if [ -f src/wifi_secrets.py ]; then ampy --port /dev/ttyACM0 put src/wifi_secrets.py; fi
+	if [ -f .env ]; then ampy --port /dev/ttyACM0 put .env; fi
 
 run:
 	make install

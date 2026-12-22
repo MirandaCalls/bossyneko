@@ -2,3 +2,4 @@ __pycache__
 *.FCStd1
 wifi_secrets.py
 time_zone.py
+.env

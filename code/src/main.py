@@ -44,6 +44,9 @@ def main():
             pulseCat(catLed, color, lambda: awake)
             continue
 
+        # Done here on every pass so a press can never leave the cat dimly lit
+        catLed.assignColor(0, 0, 0)
+
         # Syncing can block for a while, so only do it while the cat is asleep
         syncInterval = RESYNC_MS if synced else RETRY_SYNC_MS
         if time.ticks_diff(time.ticks_ms(), lastSync) >= syncInterval:
@@ -63,7 +66,7 @@ def pulseCat(catLed, color, isAwake):
     """Fade the cat in and out once, stopping early if it falls asleep."""
     for i in range(0, 2 * 256, 8):
         if not isAwake():
-            break
+            return
 
         val = i if i < 256 else 511 - i
         catLed.assignColor(
@@ -72,9 +75,6 @@ def pulseCat(catLed, color, isAwake):
             val if color[2] else 0
         )
         time.sleep(0.05)
-
-    if not isAwake():
-        catLed.assignColor(0, 0, 0)
 
 def randomColor():
     red = bool(random.randint(0, 1))

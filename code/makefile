@@ -1,15 +1,18 @@
+# Override if your board is on another port, e.g. make install PORT=/dev/ttyACM1
+PORT ?= /dev/ttyACM0
+
 install:
 	python3 tools/detect_timezone.py > src/time_zone.py
-	ampy --port /dev/ttyACM0 put src/main.py
-	ampy --port /dev/ttyACM0 put src/RgbButton.py
-	ampy --port /dev/ttyACM0 put src/CatLed.py
-	ampy --port /dev/ttyACM0 put src/DailySchedule.py
-	ampy --port /dev/ttyACM0 put src/WifiClock.py
-	ampy --port /dev/ttyACM0 put src/LocalTime.py
-	ampy --port /dev/ttyACM0 put src/time_zone.py
-	ampy --port /dev/ttyACM0 put src/config.py
-	if [ -f .env ]; then ampy --port /dev/ttyACM0 put .env; fi
+	ampy --port $(PORT) put src/main.py
+	ampy --port $(PORT) put src/RgbButton.py
+	ampy --port $(PORT) put src/CatLed.py
+	ampy --port $(PORT) put src/DailySchedule.py
+	ampy --port $(PORT) put src/WifiClock.py
+	ampy --port $(PORT) put src/LocalTime.py
+	ampy --port $(PORT) put src/time_zone.py
+	ampy --port $(PORT) put src/config.py
+	if [ -f .env ]; then ampy --port $(PORT) put .env; fi
 
 run:
 	make install
-	ampy --port /dev/ttyACM0 run -n src/main.py
+	ampy --port $(PORT) run -n src/main.py

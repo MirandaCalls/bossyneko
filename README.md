@@ -8,6 +8,21 @@ This silly project is an 3D-printed lucky cat statue that will light up once eve
  - Raspberry Pi Pico
  - Arcade button from Google AIY voice kit
 
+## Setting Up a New Computer
+These steps are for Linux or macOS. You need `git`, `make` and Python 3.
+
+ 1. Clone this repository and go to the `code` folder.
+ 2. Install [ampy](https://github.com/scientifichackers/ampy), which copies files to the board: `pipx install adafruit-ampy`
+ 3. Copy `.env.example` to `.env` and fill in your Wi-Fi details.
+ 4. Plug the board in over USB and find its port. It is usually `/dev/ttyACM0` on Linux (`ls /dev/ttyACM*`) or `/dev/cu.usbmodem...` on macOS (`ls /dev/cu.usbmodem*`).
+ 5. Run `make install`, or `make install PORT=/dev/your-port` if the port isn't `/dev/ttyACM0`. Then unplug the board and plug it back in.
+
+If Linux says "permission denied" for the port, run `sudo usermod -aG dialout $USER`, then log out and back in. Some distributions call the group `uucp`.
+
+**New or blank board:** install MicroPython first. Hold the BOOTSEL button while plugging the board in, then copy the `.uf2` file for your exact board onto the drive that appears: [Pico W](https://micropython.org/download/RPI_PICO_W/) or [Pico 2 W](https://micropython.org/download/RPI_PICO2_W/).
+
+**Optional tools:** [Pyright](https://github.com/microsoft/pyright) checks the code (`npx pyright` from `code/`, needs Node.js), and [FreeCAD](https://www.freecad.org/) opens `cad/box.FCStd`.
+
 ## Setting the Reminder Time
 The cat lights up when it gets power, then once a day after that. Pressing the button while the cat is asleep does nothing.
 

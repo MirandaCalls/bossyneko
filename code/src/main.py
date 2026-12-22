@@ -24,11 +24,13 @@ def main():
     def wakeUpNeko():
         nonlocal color, awake
         color = randomColor()
+        print("Waking up with color", color)
         button.assignColor(color[0], color[1], color[2])
         awake = True
 
     def sleep():
         nonlocal awake
+        print("Button pressed")
         awake = False
         button.turnOffLight()
 

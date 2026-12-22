@@ -58,6 +58,7 @@ def syncClock():
             return False
 
         ntptime.settime()
+        print("Got the time over Wi-Fi")
         return True
     except Exception as error:
         # A network problem should never stop the reminder from working

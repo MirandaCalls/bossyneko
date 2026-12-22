@@ -1,3 +1,4 @@
+import os
 import time
 
 CONNECT_TIMEOUT_SECONDS = 15
@@ -21,6 +22,15 @@ def readEnv(path):
 
     return values
 
+def isWifiSetUp():
+    """True if this board has Wi-Fi and a .env file was installed."""
+    try:
+        import network # type: ignore
+    except ImportError:
+        return False
+
+    return ".env" in os.listdir()
+
 def syncClock():
     """Set the clock (to UTC) over Wi-Fi. Returns False if that isn't possible."""
     try:
@@ -34,7 +44,7 @@ def syncClock():
         env = readEnv(".env")
         ssid, password = env["WIFI_SSID"], env["WIFI_PASSWORD"]
     except (OSError, KeyError):
-        print("Wi-Fi is not set up in .env")
+        print("Wi-Fi name or password is missing from .env")
         return False
 
     wlan = network.WLAN(network.STA_IF)

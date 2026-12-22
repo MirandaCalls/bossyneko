@@ -11,7 +11,7 @@ install:
 	ampy --port $(PORT) put src/LocalTime.py
 	ampy --port $(PORT) put src/time_zone.py
 	ampy --port $(PORT) put src/config.py
-	if [ -f .env ]; then ampy --port $(PORT) put .env; fi
+	if [ -f .env ]; then ampy --port $(PORT) put .env; else echo "No .env file found, so the cat will not use Wi-Fi"; fi
 
 run:
 	make install

@@ -5,8 +5,10 @@ from CatLed import CatLed
 from DailySchedule import DailySchedule
 from LocalTime import localTime
 from RgbButton import RgbButton
-from WifiClock import syncClock
+from WifiClock import isWifiSetUp, syncClock
 
+ERROR_COLOR = (255, 0, 0)
+ERROR_RETRY_SECONDS = 60
 RETRY_SYNC_MS = 60 * 60 * 1000
 RESYNC_MS = 24 * 60 * 60 * 1000
 
@@ -30,15 +32,26 @@ def main():
         awake = False
         button.turnOffLight()
 
-    button.setSwitchReleaseHandler(sleep)
+    usesWifi = isWifiSetUp()
+    if usesWifi:
+        # Stay solid red until the time is known. The button does nothing yet.
+        while not syncClock():
+            button.assignColor(*ERROR_COLOR)
+            catLed.assignColor(*ERROR_COLOR)
+            time.sleep(ERROR_RETRY_SECONDS)
 
-    # Without a synced clock, wake at the time of day the box was plugged in
-    synced = syncClock()
+        button.turnOffLight()
+        catLed.assignColor(0, 0, 0)
+
     lastSync = time.ticks_ms()
-    schedule = DailySchedule(configuredWakeSecond() if synced else time.time())
+    syncInterval = RESYNC_MS
 
     def now():
-        return localTime(time.time()) if synced else time.time()
+        return localTime(time.time()) if usesWifi else time.time()
+
+    # Without Wi-Fi, wake at the time of day the box was plugged in
+    schedule = DailySchedule(configuredWakeSecond() if usesWifi else now())
+    button.setSwitchReleaseHandler(sleep)
 
     while True:
         if schedule.isDue(now()) and not awake:
@@ -51,12 +64,10 @@ def main():
         # Done here on every pass so a press can never leave the cat dimly lit
         catLed.assignColor(0, 0, 0)
 
-        # Syncing can block for a while, so only do it while the cat is asleep
-        syncInterval = RESYNC_MS if synced else RETRY_SYNC_MS
-        if time.ticks_diff(time.ticks_ms(), lastSync) >= syncInterval:
-            if syncClock() and not synced:
-                synced = True
-                schedule.reschedule(configuredWakeSecond(), now())
+        # Correct clock drift. This can block for a while, so only do it while
+        # the cat is asleep. If it fails the clock is still close enough to use.
+        if usesWifi and time.ticks_diff(time.ticks_ms(), lastSync) >= syncInterval:
+            syncInterval = RESYNC_MS if syncClock() else RETRY_SYNC_MS
             lastSync = time.ticks_ms()
 
         time.sleep(1)

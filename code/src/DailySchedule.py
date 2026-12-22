@@ -17,11 +17,6 @@ class DailySchedule:
 
         return False
 
-    def reschedule(self, wakeSecond, now):
-        """Change the wake time; the next wake is the first one after now."""
-        self.wakeSecond = wakeSecond
-        self.lastDay = self._dayNumber(now)
-
     def _dayNumber(self, now):
         # Days are counted from wake time to wake time instead of from midnight
         return (now - self.wakeSecond) // SECONDS_PER_DAY

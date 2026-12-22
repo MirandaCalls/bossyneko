@@ -1,5 +1,8 @@
-# Override if your board is on another port, e.g. make install PORT=/dev/ttyACM1
-PORT ?= /dev/ttyACM0
+# The board's USB port, from PORT in .env. "make install PORT=..." overrides it.
+PORT := $(shell sed -n 's/^ *PORT *= *//p' .env 2>/dev/null | tr -d "\"' \r")
+ifeq ($(PORT),)
+PORT := /dev/ttyACM0
+endif
 
 install:
 	python3 tools/detect_timezone.py > src/time_zone.py

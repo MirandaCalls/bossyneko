@@ -1,4 +1,3 @@
-import os
 import time
 
 CONNECT_TIMEOUT_SECONDS = 15
@@ -23,13 +22,12 @@ def readEnv(path):
     return values
 
 def isWifiSetUp():
-    """True if this board has Wi-Fi and a .env file was installed."""
+    """True if this board has Wi-Fi and .env has Wi-Fi details."""
     try:
         import network # type: ignore
-    except ImportError:
+        return "WIFI_SSID" in readEnv(".env")
+    except (ImportError, OSError):
         return False
-
-    return ".env" in os.listdir()
 
 def syncClock():
     """Set the clock (to UTC) over Wi-Fi. Returns False if that isn't possible."""

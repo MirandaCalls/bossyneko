@@ -1,61 +1,80 @@
 import random
-from machine import Timer
-from RgbButton import RgbButton
-from CatLed import CatLed
 import time
+import config
+from CatLed import CatLed
+from DailySchedule import DailySchedule
+from RgbButton import RgbButton
+from WifiClock import syncClock
+
+RETRY_SYNC_MS = 60 * 60 * 1000
+RESYNC_MS = 24 * 60 * 60 * 1000
 
 def main():
     color = (0, 0, 0)
+    awake = False
 
     button = RgbButton(18, 19, 20, 21)
     button.turnOffLight()
-
-    strobeCat = False
     catLed = CatLed(2)
+    catLed.assignColor(0, 0, 0)
 
     def wakeUpNeko():
-        nonlocal color
+        nonlocal color, awake
         color = randomColor()
-
         button.assignColor(color[0], color[1], color[2])
+        awake = True
 
-        nonlocal strobeCat
-        strobeCat = True
-
-    timer = Timer()
     def sleep():
+        nonlocal awake
+        awake = False
         button.turnOffLight()
-        nonlocal strobeCat
-        strobeCat = False
 
-        timer.deinit()
-        timer.init(period=1000 * 5, mode=Timer.ONE_SHOT, callback=lambda t: wakeUpNeko())
-
-    wakeUpNeko()
     button.setSwitchReleaseHandler(sleep)
 
+    # Without a synced clock, wake at the time of day the box was plugged in
+    synced = syncClock()
+    lastSync = time.ticks_ms()
+    schedule = DailySchedule(configuredWakeSecond() if synced else time.time())
+
     while True:
-        if strobeCat == False:
-            time.sleep(1)
+        if schedule.isDue(time.time()) and not awake:
+            wakeUpNeko()
+
+        if awake:
+            pulseCat(catLed, color, lambda: awake)
             continue
 
-        for i in range(0, 2 * 256, 8):
-            if strobeCat == False:
-                catLed.assignColor(0, 0, 0)
-                break;
+        # Syncing can block for a while, so only do it while the cat is asleep
+        syncInterval = RESYNC_MS if synced else RETRY_SYNC_MS
+        if time.ticks_diff(time.ticks_ms(), lastSync) >= syncInterval:
+            if syncClock() and not synced:
+                synced = True
+                schedule.reschedule(configuredWakeSecond(), time.time())
+            lastSync = time.ticks_ms()
 
-            time.sleep(0.05)
+        time.sleep(1)
 
-            if (i // 256) % 2 == 0:
-                val = i
-            else:
-                val = 255 - i
+def configuredWakeSecond():
+    """The configured wake time as a UTC second of the day."""
+    hours = config.WAKE_HOUR - config.UTC_OFFSET_HOURS
+    return int(hours * 3600) + config.WAKE_MINUTE * 60
 
-            catLed.assignColor(
-                val if color[0] else 0,
-                val if color[1] else 0,
-                val if color[2] else 0
-            )
+def pulseCat(catLed, color, isAwake):
+    """Fade the cat in and out once, stopping early if it falls asleep."""
+    for i in range(0, 2 * 256, 8):
+        if not isAwake():
+            break
+
+        val = i if i < 256 else 511 - i
+        catLed.assignColor(
+            val if color[0] else 0,
+            val if color[1] else 0,
+            val if color[2] else 0
+        )
+        time.sleep(0.05)
+
+    if not isAwake():
+        catLed.assignColor(0, 0, 0)
 
 def randomColor():
     red = bool(random.randint(0, 1))

@@ -7,3 +7,11 @@ This silly project is an 3D-printed lucky cat statue that will light up once eve
  - Pedestal designed in FreeCAD for mounting the cat, buttons and storing electronics
  - Raspberry Pi Pico
  - Arcade button from Google AIY voice kit
+
+## Setting the Reminder Time
+The cat lights up when it gets power, then once a day after that. Pressing the button while the cat is asleep does nothing.
+
+ - **With a Pico W or Pico 2 W on Wi-Fi:** set `WAKE_HOUR`, `WAKE_MINUTE` and `UTC_OFFSET_HOURS` in `code/src/config.py`. Copy `code/src/wifi_secrets.example.py` to `code/src/wifi_secrets.py` and fill in your network. The clock is set over the internet at power-on and once a day.
+ - **Without Wi-Fi:** the cat wakes up every day at the time it was plugged in. If Wi-Fi is set up but unavailable, it does this until an hourly retry succeeds.
+
+Run `make install` from `code/` to copy everything to the board, then unplug it and plug it back in.

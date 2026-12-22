@@ -73,24 +73,24 @@ def pulseCat(catLed, color, isAwake):
 
         val = i if i < 256 else 511 - i
         catLed.assignColor(
-            val if color[0] else 0,
-            val if color[1] else 0,
-            val if color[2] else 0
+            color[0] * val // 255,
+            color[1] * val // 255,
+            color[2] * val // 255
         )
         time.sleep(0.05)
 
 def randomColor():
-    red = bool(random.randint(0, 1))
-    green = bool(random.randint(0, 1))
-    blue = bool(random.randint(0, 1))
-    if (
-        (red == 1 and green == 1 and blue == 1) or
-        (red == 1 and green == 0 and blue == 1) or
-        (red == 0 and green == 0 and blue == 0)
-    ):
-        return randomColor()
-
-    return (red, green, blue)
+    """Pick a random spot on the color wheel, so it's always bright and vivid."""
+    section, position = divmod(random.randint(0, 6 * 255 - 1), 255)
+    rising, falling = position, 255 - position
+    return (
+        (255, rising, 0),  # red to yellow
+        (falling, 255, 0), # yellow to green
+        (0, 255, rising),  # green to cyan
+        (0, falling, 255), # cyan to blue
+        (rising, 0, 255),  # blue to magenta
+        (255, 0, falling), # magenta to red
+    )[section]
 
 if __name__ == "__main__":
     main()

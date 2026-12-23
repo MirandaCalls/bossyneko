@@ -1,19 +1,23 @@
-from machine import Pin
+from machine import Pin, PWM
 import time
+
+LED_FREQUENCY = 1000 # Fast enough that dimming does not flicker
+DEBOUNCE_MS = 20 # Short enough to catch a quick tap
 
 class RgbButton:
     def __init__(self, ledNumRed, ledNumGreen, ledNumBlue, switchNum):
-        self.ledPinRed = Pin(ledNumRed, Pin.OUT)
-        self.ledPinGreen = Pin(ledNumGreen, Pin.OUT)
-        self.ledPinBlue = Pin(ledNumBlue, Pin.OUT)
+        self.ledRed = self.createLed(ledNumRed)
+        self.ledGreen = self.createLed(ledNumGreen)
+        self.ledBlue = self.createLed(ledNumBlue)
         self.switchPin = Pin(switchNum, Pin.IN, Pin.PULL_UP)
         self.switchPressCallback = None
         self.switchReleaseCallback = None
+        # Start as "not pressed" so electrical noise can't look like a release
+        self.lastSwitchValue = 1
         self.switchPin.irq(trigger=Pin.IRQ_FALLING | Pin.IRQ_RISING, handler=self.switchHandler)
-        self.lastSwitchValue = None
 
     def switchHandler(self, _):
-        time.sleep_ms(80)
+        time.sleep_ms(DEBOUNCE_MS)
 
         currentValue = self.switchPin.value()
         if currentValue == self.lastSwitchValue:
@@ -32,15 +36,24 @@ class RgbButton:
     def setSwitchReleaseHandler(self, callback):
         self.switchReleaseCallback = callback
 
+    def createLed(self, pinNum):
+        led = PWM(Pin(pinNum, Pin.OUT))
+        led.freq(LED_FREQUENCY)
+        self.setBrightness(led, 0)
+        return led
+
+    def setBrightness(self, led, brightness):
+        """Brightness is 0-255. The LEDs are lit while their pin is low."""
+        led.duty_u16(65535 - brightness * 257)
+
     def assignColor(self, red, green, blue):
-        self.ledPinRed.value(0 if red else 1)
-        self.ledPinBlue.value(0 if blue else 1)
-        self.ledPinGreen.value(0 if green else 1)
+        """Each color is 0-255."""
+        self.setBrightness(self.ledRed, red)
+        self.setBrightness(self.ledGreen, green)
+        self.setBrightness(self.ledBlue, blue)
 
     def turnOffLight(self):
-        self.ledPinRed.value(1)
-        self.ledPinBlue.value(1)
-        self.ledPinGreen.value(1)
+        self.assignColor(0, 0, 0)
 
     def isButtonPressed(self):
         return self.switchPin.value() == 0
